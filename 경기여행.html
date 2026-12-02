@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경기도 여행경비 비교</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 17px; line-height: 1.6;
+    background: #f3f6fb; color: #222;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 26px; margin: 8px 0 4px; }
+  .sub { color: #555; margin: 0 0 20px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 18px; }
+  .tab {
+    border: 2px solid transparent; border-radius: 16px; padding: 14px 6px;
+    background: #fff; cursor: pointer; font: inherit; color: inherit;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06); text-align: center;
+  }
+  .tab .ico { font-size: 34px; display: block; }
+  .tab .nm { font-weight: 700; font-size: 18px; }
+  .tab .sum { font-size: 14px; color: #666; }
+  .tab.on { border-color: var(--c); background: var(--bg); }
+
+  .card { background: #fff; border-radius: 20px; padding: 22px 18px; box-shadow: 0 4px 20px rgba(0,0,0,.07); }
+  .hero {
+    border-radius: 14px; padding: 26px 18px; color: #fff; margin-bottom: 16px;
+    background: var(--grad);
+  }
+  .hero h2 { margin: 0; font-size: 26px; }
+  .hero p { margin: 6px 0 0; font-size: 16px; opacity: .95; }
+
+  .media { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .btn {
+    display: block; text-align: center; padding: 14px 8px; border-radius: 12px;
+    font-weight: 700; text-decoration: none; font-size: 17px;
+  }
+  .btn.photo { background: #e8f7ee; color: #12793b; }
+  .btn.video { background: #fdecec; color: #c4271b; }
+
+  .map { width: 100%; height: 260px; border: 0; border-radius: 12px; margin-bottom: 18px; background: #eee; }
+
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 10px 4px; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; white-space: nowrap; font-weight: 600; }
+  .note { font-size: 14px; color: #777; font-weight: 400; display: block; }
+  .total td { border-bottom: 0; font-size: 20px; font-weight: 800; color: var(--c); padding-top: 14px; }
+  .per { text-align: right; color: #666; margin: 2px 4px 0; font-size: 15px; }
+  .people-row { display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #fff; border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06); font-weight: 700; flex-wrap: wrap; }
+  .people { display: flex; gap: 6px; }
+  .pp { font: inherit; font-size: 17px; font-weight: 700; padding: 8px 14px; border-radius: 10px;
+    border: 2px solid #dde3ec; background: #fff; color: #333; cursor: pointer; }
+  .pp.on { background: #2c3e50; border-color: #2c3e50; color: #fff; }
+  .tip { background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
+  .foot { font-size: 14px; color: #777; margin: 18px 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>경기도 여행경비 비교</h1>
+  <p class="sub">서울에서 출발, 당일치기 기준 · 인원과 가고 싶은 곳을 눌러 보세요</p>
+
+  <div class="people-row"><span>몇 명이 가나요?</span><div class="people" id="people"></div></div>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="card" id="detail"></div>
+
+  <p class="foot">※ 금액은 대략적인 값입니다. 요금은 바뀔 수 있으니 출발 전에 공식 안내를 확인해 주세요.<br>
+  ※ 사진·영상 버튼은 네이버 이미지와 유튜브 검색 결과를 새 창으로 엽니다.</p>
+</div>
+
+<script>
+const places = [
+  {
+    id: "suwon", ico: "🏯", name: "수원 화성", sum: "3.5만~6만 원",
+    tag: "역사 산책 + 맛집", time: "편도 약 1시간",
+    search: "수원화성 여행", map: "수원화성 화성행궁",
+    c: "#c0392b", bg: "#fdf0ee", grad: "linear-gradient(135deg,#c0392b,#e67e22)",
+    rows: [
+      ["교통 (왕복)", "전철", 4000, 6000],
+      ["입장료", "화성행궁 등", 2000, 4000],
+      ["식사", "왕갈비 (통닭거리는 약 2만 원)", 20000, 40000],
+      ["카페·간식", "", 8000, 8000]
+    ],
+    tip: "💡 가장 싸게 다녀올 수 있는 곳이에요. 통닭거리를 가면 3만 원대로도 충분해요."
+  },
+  {
+    id: "gapyeong", ico: "🌲", name: "가평", sum: "4만~5.5만 원",
+    tag: "자연 · 꽃 · 사진", time: "편도 약 1시간~1시간 30분",
+    search: "가평 아침고요수목원 여행", map: "아침고요수목원",
+    c: "#1e8449", bg: "#edf8f1", grad: "linear-gradient(135deg,#1e8449,#48c9b0)",
+    rows: [
+      ["교통 (왕복)", "일반 전철 ~ ITX-청춘", 5000, 14000],
+      ["입장료", "아침고요수목원", 11000, 11000],
+      ["식사", "닭갈비 · 막국수", 15000, 20000],
+      ["카페·간식", "", 8000, 8000]
+    ],
+    tip: "💡 1박을 하고 싶다면 이곳이 좋아요. 펜션은 방 하나에 10만~20만 원 정도예요."
+  },
+  {
+    id: "paju", ico: "🎨", name: "파주", sum: "4만~5만 원",
+    tag: "예술마을 · 카페 · 전망", time: "편도 약 1시간",
+    search: "파주 헤이리 임진각 여행", map: "파주 헤이리 예술마을",
+    c: "#6c3fb5", bg: "#f3eefb", grad: "linear-gradient(135deg,#6c3fb5,#3498db)",
+    rows: [
+      ["교통 (왕복)", "광역버스", 6000, 6000],
+      ["입장료", "임진각 곤돌라 (+ 헤이리 전시관)", 11000, 21000],
+      ["식사", "장단콩 정식", 15000, 15000],
+      ["카페·간식", "", 10000, 10000]
+    ],
+    tip: "💡 비가 와도 괜찮아요. 실내 전시관과 카페가 많아요."
+  }
+];
+
+const enc = encodeURIComponent;
+const tabsEl = document.getElementById("tabs");
+const detailEl = document.getElementById("detail");
+const peopleEl = document.getElementById("people");
+let people = 1;
+let current = "suwon";
+
+const won = n => n.toLocaleString("ko-KR") + "원";
+const range = (lo, hi) => lo === hi ? "약 " + won(lo) : won(lo).replace("원", "") + "~" + won(hi);
+const man = n => (Math.round(n / 1000) / 10).toLocaleString("ko-KR") + "만";
+const rangeMan = (lo, hi) => lo === hi ? "약 " + man(lo) + " 원" : "약 " + man(lo) + "~" + man(hi) + " 원";
+const totals = p => [p.rows.reduce((s, r) => s + r[2], 0), p.rows.reduce((s, r) => s + r[3], 0)];
+
+function renderTabs() {
+  [...tabsEl.children].forEach(b => {
+    const p = places.find(x => x.id === b.dataset.id);
+    const [lo, hi] = totals(p);
+    b.querySelector(".sum").textContent = rangeMan(lo * people, hi * people);
+  });
+  [...peopleEl.children].forEach(b => b.classList.toggle("on", Number(b.dataset.n) === people));
+}
+
+function show(id) {
+  const p = places.find(x => x.id === id) || places[0];
+  current = p.id;
+  const [lo, hi] = totals(p);
+  renderTabs();
+  document.body.style.setProperty("--c", p.c);
+  document.body.style.setProperty("--bg", p.bg);
+  document.body.style.setProperty("--grad", p.grad);
+  [...tabsEl.children].forEach(b => b.classList.toggle("on", b.dataset.id === p.id));
+
+  detailEl.innerHTML = `
+    <div class="hero">
+      <h2>${p.ico} ${p.name}</h2>
+      <p>${p.tag} · ${p.time}</p>
+    </div>
+    <div class="media">
+      <a class="btn photo" target="_blank" rel="noopener"
+         href="https://search.naver.com/search.naver?where=image&query=${enc(p.search)}">📷 사진 보기</a>
+      <a class="btn video" target="_blank" rel="noopener"
+         href="https://www.youtube.com/results?search_query=${enc(p.search)}">▶ 영상 보기</a>
+    </div>
+    <iframe class="map" loading="lazy" title="${p.name} 지도"
+      src="https://maps.google.com/maps?q=${enc(p.map)}&z=13&hl=ko&output=embed"></iframe>
+    <table>
+      ${p.rows.map(r => `<tr><td>${r[0]}${r[1] ? `<span class="note">${r[1]}</span>` : ""}</td><td>${range(r[2] * people, r[3] * people)}</td></tr>`).join("")}
+      <tr class="total"><td>${people}인 합계</td><td>${rangeMan(lo * people, hi * people)}</td></tr>
+    </table>
+    ${people > 1 ? `<p class="per">1인당 ${rangeMan(lo, hi)}</p>` : ""}
+    <div class="tip">${p.tip}</div>
+  `;
+  try { localStorage.setItem("gg-trip-pick", p.id); } catch (e) {}
+}
+
+[1, 2, 3, 4].forEach(n => {
+  const b = document.createElement("button");
+  b.className = "pp"; b.dataset.n = n; b.textContent = n + "인";
+  b.onclick = () => {
+    people = n;
+    try { localStorage.setItem("gg-trip-people", n); } catch (e) {}
+    show(current);
+  };
+  peopleEl.appendChild(b);
+});
+try { people = Number(localStorage.getItem("gg-trip-people")) || 1; } catch (e) {}
+
+places.forEach(p => {
+  const b = document.createElement("button");
+  b.className = "tab"; b.dataset.id = p.id;
+  b.style.setProperty("--c", p.c); b.style.setProperty("--bg", p.bg);
+  b.innerHTML = `<span class="ico">${p.ico}</span><span class="nm">${p.name}</span><br><span class="sum">${p.sum}</span>`;
+  b.onclick = () => show(p.id);
+  tabsEl.appendChild(b);
+});
+
+let saved = null;
+try { saved = localStorage.getItem("gg-trip-pick"); } catch (e) {}
+show(saved || "suwon");
+</script>
+</body>
+</html>

@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주문 기록장</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    font-size: 17px;
+    background: #f4f1ea;
+    color: #222;
+  }
+  .wrap { max-width: 560px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 4px 0 14px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  .box {
+    background: #fff;
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  }
+  /* 오늘 마감 */
+  .today { background: #2f6f4f; color: #fff; }
+  .today .label { font-size: 15px; opacity: 0.85; }
+  .today .money { font-size: 34px; font-weight: bold; margin: 4px 0; }
+  .today .count { font-size: 17px; }
+  /* 입력 칸 */
+  label { display: block; font-size: 15px; color: #555; margin: 10px 0 4px; }
+  input {
+    width: 100%;
+    font-size: 17px;
+    padding: 11px 12px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    background: #fff;
+    color: #222;
+  }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .preview { margin-top: 12px; font-size: 17px; color: #2f6f4f; font-weight: bold; }
+  button {
+    font-size: 17px;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-main { width: 100%; margin-top: 14px; background: #2f6f4f; color: #fff; font-weight: bold; }
+  .btn-sub { background: #e8e3d8; color: #333; }
+  .btn-del { background: #fbe4e4; color: #b3261e; padding: 8px 12px; font-size: 15px; flex-shrink: 0; }
+  .msg { margin-top: 10px; font-size: 15px; color: #b3261e; min-height: 1em; }
+  /* 목록 */
+  .list-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+  .list-sum { font-size: 15px; color: #555; }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-top: 1px solid #eee;
+  }
+  .item:first-child { border-top: none; }
+  .item .info { flex: 1; min-width: 0; }
+  .item .top { font-weight: bold; word-break: break-all; }
+  .item .sub { font-size: 15px; color: #666; margin-top: 2px; word-break: break-all; }
+  .item .amt { font-weight: bold; white-space: nowrap; }
+  .empty { color: #888; text-align: center; padding: 16px 0; }
+  .file-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .file-btns button { flex: 1; min-width: 140px; }
+  .hint { font-size: 14px; color: #777; margin-top: 10px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📒 주문 기록장</h1>
+
+  <!-- 1. 오늘 마감 -->
+  <div class="box today">
+    <div class="label" id="todayLabel">오늘 매출</div>
+    <div class="money" id="todayMoney">0원</div>
+    <div class="count" id="todayCount">주문 0건</div>
+  </div>
+
+  <!-- 2. 주문 적기 -->
+  <div class="box">
+    <h2>✏️ 주문 적기</h2>
+    <label for="fDate">날짜</label>
+    <input type="date" id="fDate">
+    <label for="fName">손님 별명</label>
+    <input type="text" id="fName" placeholder="예) 단골 김씨">
+    <label for="fItem">상품</label>
+    <input type="text" id="fItem" placeholder="예) 아메리카노">
+    <div class="row">
+      <div>
+        <label for="fQty">수량</label>
+        <input type="number" id="fQty" min="1" step="1" inputmode="numeric" placeholder="1">
+      </div>
+      <div>
+        <label for="fPrice">단가 (원)</label>
+        <input type="number" id="fPrice" min="0" step="1" inputmode="numeric" placeholder="4500">
+      </div>
+    </div>
+    <div class="preview" id="preview">금액: 0원</div>
+    <button class="btn-main" id="saveBtn">저장하기</button>
+    <div class="msg" id="msg"></div>
+  </div>
+
+  <!-- 3. 찾기 -->
+  <div class="box">
+    <h2>🔍 지난 주문 찾기</h2>
+    <div class="row">
+      <div>
+        <label for="sDate">날짜</label>
+        <input type="date" id="sDate">
+      </div>
+      <div>
+        <label for="sName">손님 이름</label>
+        <input type="text" id="sName" placeholder="이름 검색">
+      </div>
+    </div>
+    <button class="btn-sub" id="clearSearch" style="margin-top:12px;width:100%">조건 지우고 전체 보기</button>
+  </div>
+
+  <!-- 4. 주문 목록 -->
+  <div class="box">
+    <div class="list-head">
+      <h2 id="listTitle">📋 주문 목록</h2>
+      <div class="list-sum" id="listSum"></div>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <!-- 5. 엑셀 내보내기 · 불러오기 -->
+  <div class="box">
+    <h2>📁 엑셀 파일 (CSV)</h2>
+    <div class="file-btns">
+      <button class="btn-sub" id="exportBtn">엑셀로 내보내기</button>
+      <button class="btn-sub" id="importBtn">엑셀에서 불러오기</button>
+    </div>
+    <input type="file" id="importFile" accept=".csv,text/csv" style="display:none">
+    <div class="hint">
+      기록은 이 폰(브라우저) 안에 자동으로 저장돼요.<br>
+      폰을 바꾸거나 기록이 지워질 때를 대비해 가끔 내보내 두세요.<br>
+      ※ 손님 실제 이름·연락처 대신 별명을 적어 주세요.
+    </div>
+  </div>
+</div>
+
+<script>
+  var KEY = 'order-book-v1';
+  var orders = [];
+
+  // ----- 날짜 도우미 -----
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dateStr(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function daysAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return dateStr(d); }
+  function won(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
+  function niceDate(s) {
+    var p = s.split('-');
+    return p.length === 3 ? Number(p[1]) + '월 ' + Number(p[2]) + '일' : s;
+  }
+
+  // ----- 저장 · 불러오기 (브라우저 저장소) -----
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(orders)); } catch (e) {}
+  }
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) {}
+    if (raw) {
+      try { orders = JSON.parse(raw) || []; return; } catch (e) {}
+    }
+    // 처음 열었을 때 보여 줄 예시 주문
+    orders = [
+      { id: 1, date: todayStr(), name: '단골 김씨', item: '아메리카노', qty: 2, price: 4500 },
+      { id: 2, date: todayStr(), name: '옆가게 사장님', item: '카페라떼', qty: 1, price: 5000 },
+      { id: 3, date: todayStr(), name: '손님A', item: '치즈케이크', qty: 3, price: 6500 },
+      { id: 4, date: daysAgo(1), name: '단골 김씨', item: '바닐라라떼', qty: 1, price: 5500 },
+      { id: 5, date: daysAgo(1), name: '손님B', item: '아메리카노', qty: 4, price: 4500 }
+    ];
+    save();
+  }
+  function newId() {
+    var max = 0;
+    orders.forEach(function (o) { if (o.id > max) max = o.id; });
+    return max + 1;
+  }
+
+  // ----- 화면 그리기 -----
+  var $ = function (id) { return document.getElementById(id); };
+
+  function renderToday() {
+    var t = todayStr();
+    var list = orders.filter(function (o) { return o.date === t; });
+    var sum = list.reduce(function (a, o) { return a + o.qty * o.price; }, 0);
+    $('todayLabel').textContent = '오늘(' + niceDate(t) + ') 매출';
+    $('todayMoney').textContent = won(sum);
+    $('todayCount').textContent = '주문 ' + list.length + '건';
+  }
+
+  function renderList() {
+    var d = $('sDate').value;
+    var n = $('sName').value.trim();
+    var list = orders.filter(function (o) {
+      if (d && o.date !== d) return false;
+      if (n && o.name.indexOf(n) === -1) return false;
+      return true;
+    });
+    list.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.id - a.id; });
+
+    var title = '📋 주문 목록';
+    if (d || n) title = '📋 찾은 주문';
+    $('listTitle').textContent = title;
+    var sum = list.reduce(function (a, o) { return a + o.qty * o.price; }, 0);
+    $('listSum').textContent = list.length + '건 · ' + won(sum);
+
+    var box = $('list');
+    box.innerHTML = '';
+    if (!list.length) {
+      var e = document.createElement('div');
+      e.className = 'empty';
+      e.textContent = (d || n) ? '조건에 맞는 주문이 없어요.' : '아직 적은 주문이 없어요.';
+      box.appendChild(e);
+      return;
+    }
+    list.forEach(function (o) {
+      var row = document.createElement('div');
+      row.className = 'item';
+
+      var info = document.createElement('div');
+      info.className = 'info';
+      var top = document.createElement('div');
+      top.className = 'top';
+      top.textContent = o.item + ' × ' + o.qty;
+      var sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = niceDate(o.date) + ' · ' + o.name + ' · 단가 ' + won(o.price);
+      info.appendChild(top);
+      info.appendChild(sub);
+
+      var amt = document.createElement('div');
+      amt.className = 'amt';
+      amt.textContent = won(o.qty * o.price);
+
+      var del = document.createElement('button');
+      del.className = 'btn-del';
+      del.textContent = '삭제';
+      del.addEventListener('click', function () {
+        if (confirm('정말 지울까요?\n' + niceDate(o.date) + ' · ' + o.name + ' · ' + o.item + ' × ' + o.qty)) {
+          orders = orders.filter(function (x) { return x.id !== o.id; });
+          save();
+          renderAll();
+        }
+      });
+
+      row.appendChild(info);
+      row.appendChild(amt);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+
+  function renderAll() { renderToday(); renderList(); }
+
+  // ----- 주문 적기 -----
+  function updatePreview() {
+    var q = Number($('fQty').value) || 0;
+    var p = Number($('fPrice').value) || 0;
+    $('preview').textContent = '금액: ' + won(q * p);
+  }
+  $('fQty').addEventListener('input', updatePreview);
+  $('fPrice').addEventListener('input', updatePreview);
+
+  $('saveBtn').addEventListener('click', function () {
+    var date = $('fDate').value;
+    var name = $('fName').value.trim();
+    var item = $('fItem').value.trim();
+    var qty = Number($('fQty').value);
+    var price = Number($('fPrice').value);
+    var msg = $('msg');
+
+    if (!date) { msg.textContent = '날짜를 골라 주세요.'; return; }
+    if (!name) { msg.textContent = '손님 별명을 적어 주세요.'; return; }
+    if (!item) { msg.textContent = '상품을 적어 주세요.'; return; }
+    if (!(qty > 0)) { msg.textContent = '수량을 1 이상으로 적어 주세요.'; return; }
+    if ($('fPrice').value === '' || !(price >= 0)) { msg.textContent = '단가를 적어 주세요.'; return; }
+
+    orders.push({ id: newId(), date: date, name: name, item: item, qty: qty, price: price });
+    save();
+    msg.style.color = '#2f6f4f';
+    msg.textContent = '저장했어요! (' + won(qty * price) + ')';
+    setTimeout(function () { msg.textContent = ''; msg.style.color = ''; }, 2500);
+
+    // 날짜는 그대로 두고 나머지 칸만 비우기
+    $('fName').value = '';
+    $('fItem').value = '';
+    $('fQty').value = '';
+    $('fPrice').value = '';
+    updatePreview();
+    renderAll();
+  });
+
+  // ----- 찾기 -----
+  $('sDate').addEventListener('input', renderList);
+  $('sName').addEventListener('input', renderList);
+  $('clearSearch').addEventListener('click', function () {
+    $('sDate').value = '';
+    $('sName').value = '';
+    renderList();
+  });
+
+  // ----- 엑셀(CSV) 내보내기 -----
+  function csvCell(v) {
+    var s = String(v == null ? '' : v);
+    if (/[",\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  $('exportBtn').addEventListener('click', function () {
+    var lines = ['날짜,손님,상품,수량,단가,금액'];
+    var sorted = orders.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id; });
+    sorted.forEach(function (o) {
+      lines.push([o.date, o.name, o.item, o.qty, o.price, o.qty * o.price].map(csvCell).join(','));
+    });
+    // 맨 앞의 ﻿ 는 엑셀에서 한글이 깨지지 않게 해 주는 표시
+    var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '주문기록_' + todayStr() + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+
+  // ----- 엑셀(CSV) 불러오기 -----
+  function parseCSV(text) {
+    var rows = [], row = [], cell = '', q = false;
+    text = text.replace(/^﻿/, '');
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; } else { q = false; }
+        } else { cell += c; }
+      } else if (c === '"') { q = true; }
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else { cell += c; }
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.join('').trim() !== ''; });
+  }
+  // 엑셀에서 2024.5.3 이나 2024/5/3 처럼 바뀐 날짜도 받아 주기
+  function fixDate(s) {
+    var m = String(s).trim().match(/^(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})/);
+    return m ? m[1] + '-' + pad(Number(m[2])) + '-' + pad(Number(m[3])) : '';
+  }
+  function toNum(s) { return Number(String(s).replace(/[,원\s]/g, '')); }
+
+  $('importBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function () {
+    var file = this.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var rows = parseCSV(String(reader.result));
+      if (rows.length && rows[0][0] && rows[0][0].indexOf('날짜') !== -1) rows.shift();
+      var list = [], bad = 0, id = 1;
+      rows.forEach(function (r) {
+        var date = fixDate(r[0]);
+        var qty = toNum(r[3]), price = toNum(r[4]);
+        if (!date || !r[1] || !r[2] || !(qty > 0) || !(price >= 0)) { bad++; return; }
+        list.push({ id: id++, date: date, name: r[1].trim(), item: r[2].trim(), qty: qty, price: price });
+      });
+      if (!list.length) {
+        alert('불러올 주문을 찾지 못했어요.\n이 화면에서 내보낸 파일인지 확인해 주세요.');
+      } else if (confirm('파일에서 주문 ' + list.length + '건을 찾았어요.' +
+                         (bad ? '\n(읽지 못한 줄 ' + bad + '개는 건너뜀)' : '') +
+                         '\n\n지금 기록을 이 파일 내용으로 바꿀까요?')) {
+        orders = list;
+        save();
+        renderAll();
+        alert('불러왔어요!');
+      }
+      $('importFile').value = '';
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  // ----- 시작 -----
+  load();
+  $('fDate').value = todayStr();
+  renderAll();
+</script>
+</body>
+</html>

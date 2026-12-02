@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>견적 계산기</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #f3f5f9;
+    color: #222;
+    font-size: 17px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .sub { color: #666; margin: 0 0 20px; font-size: 16px; }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    margin-bottom: 16px;
+  }
+  .head, .row {
+    display: grid;
+    grid-template-columns: 2fr 1.3fr 0.8fr 1.3fr 44px;
+    gap: 8px;
+    align-items: center;
+  }
+  .head { font-size: 15px; color: #666; font-weight: bold; padding: 0 2px 8px; }
+  .row { margin-bottom: 10px; }
+  input {
+    width: 100%;
+    font-size: 17px;
+    padding: 12px 10px;
+    border: 1px solid #cfd6e0;
+    border-radius: 10px;
+    font-family: inherit;
+  }
+  .f-name-box { display: flex; flex-direction: column; gap: 6px; }
+  .f-pick {
+    width: 100%;
+    font-size: 16px;
+    padding: 10px 8px;
+    border: 1px solid #9db6e6;
+    border-radius: 10px;
+    background: #f5f8ff;
+    color: #2f6fdf;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  input:focus { outline: 2px solid #2f6fdf; border-color: transparent; }
+  .num { text-align: right; }
+  .line-sum { text-align: right; font-weight: bold; padding-right: 4px; }
+  .del {
+    width: 44px; height: 44px;
+    border: none; border-radius: 10px;
+    background: #fdeaea; color: #c0392b;
+    font-size: 20px; cursor: pointer;
+  }
+  .add {
+    width: 100%;
+    margin-top: 6px;
+    padding: 14px;
+    font-size: 17px;
+    font-weight: bold;
+    border: 2px dashed #9db6e6;
+    border-radius: 12px;
+    background: #f5f8ff;
+    color: #2f6fdf;
+    cursor: pointer;
+  }
+  .result-line {
+    display: flex; justify-content: space-between;
+    padding: 10px 0;
+    font-size: 18px;
+    border-bottom: 1px solid #eee;
+  }
+  .result-line:last-child { border-bottom: none; }
+  .total { font-size: 24px; font-weight: bold; color: #2f6fdf; }
+
+  /* 단가표 고치기 */
+  .pl-sum { font-size: 20px; font-weight: bold; cursor: pointer; padding: 4px 0; }
+  .pl-sum small { font-size: 15px; color: #666; font-weight: normal; }
+  .pl-row { display: grid; grid-template-columns: 2fr 1.3fr 44px; gap: 8px; margin-bottom: 8px; }
+  .pl-reset {
+    margin-top: 10px; width: 100%; padding: 12px; font-size: 16px;
+    border: 1px solid #cfd6e0; border-radius: 12px; background: #fff; color: #666; cursor: pointer;
+  }
+
+  /* 출장 이동비 */
+  .t-title { font-size: 20px; margin: 0 0 12px; }
+  .t-title small { font-size: 15px; color: #666; font-weight: normal; }
+  .t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .t-grid label { font-size: 15px; color: #555; display: flex; flex-direction: column; gap: 4px; }
+  .t-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 17px; }
+  .t-check input { width: 22px; height: 22px; }
+  .t-note { font-size: 14px; color: #888; margin: 8px 0; line-height: 1.5; }
+  .t-result { text-align: right; font-size: 20px; font-weight: bold; }
+
+  /* 폰 화면 */
+  @media (max-width: 560px) {
+    .head { display: none; }
+    .row {
+      grid-template-columns: 1fr 1fr 44px;
+      grid-template-areas:
+        "name name del"
+        "price qty qty"
+        "sum sum sum";
+      background: #f8f9fc;
+      padding: 12px;
+      border-radius: 12px;
+    }
+    .row .f-name-box { grid-area: name; }
+    .row .f-price { grid-area: price; }
+    .row .f-qty   { grid-area: qty; }
+    .row .line-sum { grid-area: sum; }
+    .row .del     { grid-area: del; }
+    .line-sum::before { content: "금액 "; font-weight: normal; color: #666; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>견적 계산기</h1>
+  <p class="sub">품목·단가·수량을 넣으면 합계, 부가세, 총액이 바로 계산됩니다.</p>
+
+  <div class="card">
+    <div class="head">
+      <div>품목</div><div>단가(원)</div><div>수량</div><div style="text-align:right">금액</div><div></div>
+    </div>
+    <div id="rows"></div>
+    <button class="add" id="add">＋ 줄 추가</button>
+  </div>
+
+  <details class="card" id="pl-card">
+    <summary class="pl-sum">📋 단가표 고치기 <small>(눌러서 열기)</small></summary>
+    <p class="t-note">여기서 고친 품목과 단가가 위 품목 칸의 목록에 바로 나옵니다. 이 컴퓨터의 브라우저에 저장돼서 다시 열어도 남아 있어요.</p>
+    <div id="pl-rows"></div>
+    <button class="add" id="pl-add">＋ 품목 추가</button>
+    <button class="pl-reset" id="pl-reset">처음 예시 단가표로 되돌리기</button>
+  </details>
+
+  <div class="card" id="travel">
+    <h2 class="t-title">출장 이동비 <small>(이동시간에 비례)</small></h2>
+    <div class="t-grid">
+      <label>출발<input id="t-from" value="목감"></label>
+      <label>도착<input id="t-to" value="흥덕U타워"></label>
+      <label>편도 이동시간(분)<input id="t-min" class="num" inputmode="numeric" value="50"></label>
+      <label>시간당 비용(원)<input id="t-rate" class="num" inputmode="numeric" value="30,000"></label>
+    </div>
+    <label class="t-check"><input type="checkbox" id="t-round" checked> 왕복으로 계산</label>
+    <p class="t-note">이동시간은 자동차·막히지 않을 때 기준 대략 값입니다. 지도 앱에서 확인한 시간으로 바꿔 넣으세요. 시간당 비용도 예시 금액입니다.</p>
+    <div class="t-result" id="t-result">0원</div>
+  </div>
+
+  <div class="card">
+    <div class="result-line"><span>품목 금액</span><span id="items">0원</span></div>
+    <div class="result-line"><span>출장 이동비</span><span id="travel-sum">0원</span></div>
+    <div class="result-line"><span>합계 (공급가액)</span><span id="sum">0원</span></div>
+    <div class="result-line"><span>부가세 (10%)</span><span id="vat">0원</span></div>
+    <div class="result-line total"><span>총액</span><span id="total">0원</span></div>
+  </div>
+</div>
+
+<script>
+  var rowsBox = document.getElementById('rows');
+
+  // 단가표 (예시 금액입니다 — 실제 단가로 바꿔 쓰세요)
+  var DEFAULT_LIST = [
+    ['A4 복사용지 (박스)', 25000],
+    ['볼펜 (12개입)', 6000],
+    ['포스트잇 (10개입)', 8500],
+    ['스테이플러', 7000],
+    ['클리어파일 (20매)', 4500],
+    ['토너 카트리지', 89000],
+    ['화이트보드 마커 (4색)', 5500],
+    ['사무용 의자', 150000]
+  ];
+  var SAVE_KEY = '견적계산기_단가표';
+  var priceItems = DEFAULT_LIST.slice();
+  try {
+    var saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (Array.isArray(saved)) priceItems = saved;
+  } catch (e) {}
+  var PRICE_LIST = {};
+
+  // 품목 고르기 목록(선택 상자)을 단가표로 채우기
+  function fillPicker(sel) {
+    var keep = sel.value;
+    sel.innerHTML = '<option value="">▼ 단가표에서 고르기</option>';
+    Object.keys(PRICE_LIST).forEach(function (name) {
+      var opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name + ' — ' + (PRICE_LIST[name] || 0).toLocaleString('ko-KR') + '원';
+      sel.appendChild(opt);
+    });
+    sel.value = PRICE_LIST.hasOwnProperty(keep) ? keep : '';
+  }
+
+  // 단가표가 바뀌면: 저장하고, 품목 고르기 목록도 새로 만들기
+  function applyPriceList() {
+    PRICE_LIST = {};
+    priceItems.forEach(function (it) {
+      var name = String(it[0]).trim();
+      if (!name) return;
+      PRICE_LIST[name] = it[1];
+    });
+    document.querySelectorAll('.f-pick').forEach(fillPicker);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(priceItems)); } catch (e) {}
+  }
+
+  var plRows = document.getElementById('pl-rows');
+  function drawPriceList() {
+    plRows.innerHTML = '';
+    priceItems.forEach(function (it, i) {
+      var r = document.createElement('div');
+      r.className = 'pl-row';
+      r.innerHTML =
+        '<input placeholder="품목 이름">' +
+        '<input class="num" inputmode="numeric" placeholder="단가(원)">' +
+        '<button class="del" title="이 품목 지우기" aria-label="이 품목 지우기">✕</button>';
+      var nameIn = r.children[0], priceIn = r.children[1];
+      nameIn.value = it[0];
+      priceIn.value = it[1] ? it[1].toLocaleString('ko-KR') : '';
+      nameIn.addEventListener('input', function () { it[0] = nameIn.value; applyPriceList(); });
+      priceIn.addEventListener('input', function () {
+        var n = toNumber(priceIn.value);
+        priceIn.value = n ? n.toLocaleString('ko-KR') : '';
+        it[1] = n;
+        applyPriceList();
+      });
+      r.children[2].addEventListener('click', function () {
+        if (!confirm('「' + (it[0] || '이름 없는 품목') + '」을(를) 단가표에서 지울까요?')) return;
+        priceItems.splice(i, 1);
+        applyPriceList();
+        drawPriceList();
+      });
+      plRows.appendChild(r);
+    });
+  }
+
+  document.getElementById('pl-add').addEventListener('click', function () {
+    priceItems.push(['', 0]);
+    drawPriceList();
+    plRows.lastChild.children[0].focus();
+  });
+  document.getElementById('pl-reset').addEventListener('click', function () {
+    if (!confirm('지금 단가표를 지우고 처음 예시 단가표로 되돌릴까요?')) return;
+    priceItems = DEFAULT_LIST.map(function (it) { return it.slice(); });
+    applyPriceList();
+    drawPriceList();
+  });
+
+  applyPriceList();
+  drawPriceList();
+
+  function won(n) { return n.toLocaleString('ko-KR') + '원'; }
+  function toNumber(text) { return Number(String(text).replace(/[^0-9.]/g, '')) || 0; }
+
+  function addRow(name, price, qty) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    row.innerHTML =
+      '<div class="f-name-box"><select class="f-pick" aria-label="단가표에서 품목 고르기"></select>' +
+      '<input class="f-name" placeholder="또는 품목 이름 직접 쓰기"></div>' +
+      '<input class="f-price num" inputmode="numeric" placeholder="단가">' +
+      '<input class="f-qty num" inputmode="numeric" placeholder="수량">' +
+      '<div class="line-sum">0원</div>' +
+      '<button class="del" title="이 줄 지우기" aria-label="이 줄 지우기">✕</button>';
+    row.querySelector('.f-name').value = name || '';
+    row.querySelector('.f-price').value = price ? price.toLocaleString('ko-KR') : '';
+    row.querySelector('.f-qty').value = qty || '';
+
+    // 단가에 쉼표 자동으로 넣기
+    row.querySelector('.f-price').addEventListener('input', function (e) {
+      var n = toNumber(e.target.value);
+      e.target.value = n ? n.toLocaleString('ko-KR') : '';
+    });
+    // 단가표에서 고르거나, 단가표에 있는 이름을 쓰면 단가 자동 입력 (수량이 비어 있으면 1)
+    var pick = row.querySelector('.f-pick');
+    var nameIn = row.querySelector('.f-name');
+    fillPicker(pick);
+    pick.value = PRICE_LIST.hasOwnProperty(nameIn.value) ? nameIn.value : '';
+    function setPrice(name) {
+      var p = PRICE_LIST[name];
+      if (p) {
+        row.querySelector('.f-price').value = p.toLocaleString('ko-KR');
+        var q = row.querySelector('.f-qty');
+        if (!q.value) q.value = 1;
+      }
+    }
+    pick.addEventListener('change', function () {
+      if (!pick.value) return;
+      nameIn.value = pick.value;
+      setPrice(pick.value);
+      calc();
+    });
+    nameIn.addEventListener('input', function () {
+      var name = nameIn.value.trim();
+      pick.value = PRICE_LIST.hasOwnProperty(name) ? name : '';
+      setPrice(name);
+    });
+    row.addEventListener('input', calc);
+    row.querySelector('.del').addEventListener('click', function () {
+      row.remove();
+      if (!rowsBox.children.length) addRow();
+      calc();
+    });
+    rowsBox.appendChild(row);
+    calc();
+    return row;
+  }
+
+  function calc() {
+    var sum = 0;
+    rowsBox.querySelectorAll('.row').forEach(function (row) {
+      var price = toNumber(row.querySelector('.f-price').value);
+      var qty = toNumber(row.querySelector('.f-qty').value);
+      var line = Math.round(price * qty);
+      row.querySelector('.line-sum').textContent = won(line);
+      sum += line;
+    });
+    document.getElementById('items').textContent = won(sum);
+
+    // 출장 이동비 = 이동시간(시간) × 시간당 비용 × (왕복이면 2)
+    var minutes = toNumber(document.getElementById('t-min').value);
+    var rate = toNumber(document.getElementById('t-rate').value);
+    var trips = document.getElementById('t-round').checked ? 2 : 1;
+    var travel = Math.round(minutes / 60 * rate * trips);
+    var from = document.getElementById('t-from').value || '출발지';
+    var to = document.getElementById('t-to').value || '도착지';
+    document.getElementById('t-result').textContent =
+      from + ' → ' + to + (trips === 2 ? ' 왕복 ' : ' 편도 ') + (minutes * trips) + '분 = ' + won(travel);
+    document.getElementById('travel-sum').textContent = won(travel);
+    sum += travel;
+
+    var vat = Math.round(sum * 0.1);
+    document.getElementById('sum').textContent = won(sum);
+    // 합계가 100만 원을 넘으면 빨간 글씨
+    document.getElementById('sum').style.color = sum > 1000000 ? '#d62828' : '';
+    document.getElementById('sum').style.fontWeight = sum > 1000000 ? 'bold' : '';
+    document.getElementById('vat').textContent = won(vat);
+    document.getElementById('total').textContent = won(sum + vat);
+  }
+
+  // 출장 이동비 칸을 바꾸면 다시 계산
+  document.getElementById('travel').addEventListener('input', calc);
+  document.getElementById('travel').addEventListener('change', calc);
+  document.getElementById('t-rate').addEventListener('input', function (e) {
+    var n = toNumber(e.target.value);
+    e.target.value = n ? n.toLocaleString('ko-KR') : '';
+  });
+
+  document.getElementById('add').addEventListener('click', function () {
+    addRow().querySelector('.f-pick').focus();
+  });
+
+  // 처음에 보여 줄 예시 (실제 거래 내용이 아닌 예시입니다)
+  addRow('A4 복사용지 (박스)', 25000, 4);
+  addRow('볼펜 (12개입)', 6000, 2);
+  addRow('', 0, '');
+</script>
+</body>
+</html>

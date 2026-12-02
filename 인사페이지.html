@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제리의 인사 페이지</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: #ffe066;
+    color: #222;
+  }
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    border-radius: 20px;
+    padding: 40px 28px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+  }
+  .cat-wrap { position: relative; cursor: pointer; margin-bottom: 8px; padding-top: 34px; }
+  .cat { width: 110px; height: auto; display: block; overflow: visible; }
+
+  /* 카드 안을 왼쪽↔오른쪽으로 뛰어다니기 */
+  .runner { position: relative; width: 110px; animation: run 7s ease-in-out infinite; }
+  @keyframes run {
+    0%   { left: 0; }
+    48%  { left: calc(100% - 110px); }
+    52%  { left: calc(100% - 110px); }
+    100% { left: 0; }
+  }
+  /* 가는 방향을 바라보게 뒤집기 */
+  .flip { animation: flip 7s steps(1) infinite; }
+  @keyframes flip {
+    0%   { transform: scaleX(-1); }
+    50%  { transform: scaleX(1); }
+  }
+  /* 폴짝폴짝 */
+  .cat { animation: hop 0.45s ease-out infinite alternate; }
+  @keyframes hop {
+    from { transform: translateY(0) rotate(0deg); }
+    to   { transform: translateY(-16px) rotate(-4deg); }
+  }
+  .tap { font-size: 14px; color: #999; margin-top: 4px; }
+
+  /* 꼬리 살랑살랑 */
+  .tail { transform-box: fill-box; transform-origin: 0% 100%; animation: tail 1.2s ease-in-out infinite alternate; }
+  @keyframes tail { from { transform: rotate(-8deg); } to { transform: rotate(10deg); } }
+
+  /* 3초마다 고개를 들고 냐옹 */
+  .head { transform-box: view-box; transform-origin: 100px 130px; animation: head 3s ease-in-out infinite; }
+  @keyframes head {
+    0%, 55%, 100% { transform: rotate(0deg); }
+    65%, 85%      { transform: rotate(-6deg) translateY(-3px); }
+  }
+  .mouth { transform-box: fill-box; transform-origin: 50% 0%; transform: scale(0); animation: mouth 3s ease-in-out infinite; }
+  @keyframes mouth {
+    0%, 58%, 95%, 100% { transform: scale(0); }
+    66%, 85%           { transform: scale(1); }
+  }
+  .bubble {
+    position: absolute; top: -34px; left: 50%;
+    background: #fff; border: 3px solid #e0703a; color: #e0703a;
+    font-weight: bold; font-size: 18px; padding: 4px 14px; border-radius: 999px;
+    white-space: nowrap;
+    opacity: 0; transform: translate(-50%, 6px) scale(0.6);
+    animation: bubble 3s ease-in-out infinite;
+  }
+  @keyframes bubble {
+    0%, 58%, 95%, 100% { opacity: 0; transform: translate(-50%, 6px) scale(0.6); }
+    66%, 88%           { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tail, .head, .mouth, .bubble, .runner, .flip, .cat { animation-duration: 0s; }
+  }
+  .wave { font-size: 56px; margin-bottom: 8px; }
+  h1 { font-size: 32px; margin: 0 0 12px; }
+  h1 strong { color: #e0703a; }
+  p { font-size: 18px; line-height: 1.7; margin: 0 0 8px; color: #444; }
+  .today { margin-top: 24px; font-size: 16px; color: #888; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="cat-wrap" id="cat" title="눌러 보세요!">
+    <div class="runner">
+    <div class="bubble">냐옹~</div>
+    <div class="flip">
+    <svg class="cat"viewBox="0 0 200 180" role="img" aria-label="냐옹 하는 고양이">
+      <!-- 꼬리 -->
+      <path class="tail" d="M150 150 Q190 140 180 100 Q175 85 165 95 Q172 125 140 135 Z" fill="#f2a65a"/>
+      <!-- 몸 -->
+      <ellipse cx="100" cy="145" rx="52" ry="32" fill="#f2a65a"/>
+      <g class="head">
+      <!-- 귀 -->
+      <path d="M48 70 L42 18 L85 45 Z" fill="#f2a65a"/>
+      <path d="M152 70 L158 18 L115 45 Z" fill="#f2a65a"/>
+      <path d="M53 58 L50 30 L74 46 Z" fill="#ffc7c7"/>
+      <path d="M147 58 L150 30 L126 46 Z" fill="#ffc7c7"/>
+      <!-- 얼굴 -->
+      <ellipse cx="100" cy="85" rx="62" ry="52" fill="#f6b56f"/>
+      <!-- 이마 줄무늬 -->
+      <path d="M92 36 L95 52 M100 34 L100 52 M108 36 L105 52" stroke="#d9853b" stroke-width="4" stroke-linecap="round"/>
+      <!-- 눈 -->
+      <ellipse cx="76" cy="82" rx="9" ry="11" fill="#333"/>
+      <ellipse cx="124" cy="82" rx="9" ry="11" fill="#333"/>
+      <circle cx="79" cy="78" r="3.5" fill="#fff"/>
+      <circle cx="127" cy="78" r="3.5" fill="#fff"/>
+      <!-- 볼터치 -->
+      <ellipse cx="60" cy="102" rx="10" ry="6" fill="#ff9a9a" opacity="0.7"/>
+      <ellipse cx="140" cy="102" rx="10" ry="6" fill="#ff9a9a" opacity="0.7"/>
+      <!-- 코와 입 -->
+      <path d="M94 96 L106 96 L100 103 Z" fill="#e86a7a"/>
+      <path d="M100 103 Q100 112 90 112 M100 103 Q100 112 110 112" stroke="#333" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- 벌린 입 (냐옹 할 때) -->
+      <ellipse class="mouth" cx="100" cy="115" rx="7" ry="8" fill="#c94a5a"/>
+      <!-- 수염 -->
+      <path d="M40 92 L70 97 M38 104 L68 103 M160 92 L130 97 M162 104 L132 103" stroke="#555" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <!-- 앞발 -->
+      <ellipse cx="80" cy="170" rx="14" ry="9" fill="#fff3e3"/>
+      <ellipse cx="120" cy="170" rx="14" ry="9" fill="#fff3e3"/>
+    </svg>
+    </div>
+    </div>
+    <div class="tap">고양이를 누르면 소리가 나요 🔊</div>
+    </div>
+    <div class="wave">👋</div>
+    <h1>안녕하세요, <strong>제리</strong>입니다!</h1>
+    <p>제 인사 페이지에 오신 것을 환영해요.</p>
+    <p>오늘은 2일 동안 저만의 업무 도구를 만들어 보는 첫날입니다.</p>
+    <div class="today" id="today"></div>
+  </div>
+<script>
+  var d = new Date();
+  document.getElementById('today').textContent =
+    '오늘은 ' + d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일입니다';
+
+  // 고양이를 누르면 "냐옹" 소리 (파일 없이 브라우저가 직접 만드는 소리)
+  var audio = null;
+  document.getElementById('cat').addEventListener('click', function () {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      var t = audio.currentTime;
+      var osc = audio.createOscillator();
+      var filter = audio.createBiquadFilter();
+      var gain = audio.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(600, t);
+      osc.frequency.linearRampToValueAtTime(950, t + 0.18);
+      osc.frequency.linearRampToValueAtTime(700, t + 0.55);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1200, t);
+      filter.frequency.linearRampToValueAtTime(2600, t + 0.2);
+      filter.frequency.linearRampToValueAtTime(900, t + 0.55);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+      osc.connect(filter); filter.connect(gain); gain.connect(audio.destination);
+      osc.start(t); osc.stop(t + 0.62);
+    } catch (e) {}
+  });
+</script>
+</body>
+</html>
